@@ -20,15 +20,7 @@ class DashboardController extends Controller
                     ? '••••'.Str::substr($user->brewfather_api_key, -4)
                     : null,
             ],
-            'batchCount' => Batch::count(),
-            'recentBatches' => Batch::latest()
-                ->limit(5)
-                ->get(['id', 'name', 'created_at'])
-                ->map(fn (Batch $batch) => [
-                    'id' => $batch->id,
-                    'name' => $batch->name,
-                    'createdAt' => $batch->created_at->toDateString(),
-                ]),
+            'profit' => $user->profit
         ]);
     }
 }

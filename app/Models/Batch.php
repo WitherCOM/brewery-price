@@ -27,6 +27,7 @@ class Batch extends Model
         'brewfather_ref',
         'created_at',
         'expected_batch_size',
+        'travel_cost',
     ];
 
     /**
@@ -36,6 +37,7 @@ class Batch extends Model
     {
         return [
             'recipe' => 'array',
+            'travel_cost' => 'float',
         ];
     }
 

@@ -120,6 +120,52 @@ class BatchBottleTest extends TestCase
                 ->where('bottles.1.actualPrice', 5));
     }
 
+    public function test_profit_is_included_in_total_and_bottle_prices(): void
+    {
+        $batch = $this->makeBatch();
+        BatchIngredient::create([
+            'batch_id' => $batch->id,
+            'ingredient_id' => Ingredient::factory()->create()->id,
+            'billed_quantity' => 10,
+            'billed_unit_price' => 4,
+        ]);
+        $bottle = Bottle::factory()->create(['volume' => 0.5]);
+        BatchBottle::create(['batch_id' => $batch->id, 'bottle_id' => $bottle->id, 'filled_quantity' => 40]);
+        $user = User::factory()->create(['profit' => 50]);
+
+        // cost 40, expected size 20 L, filled 20 L: 1 per bottle at cost
+        $this->actingAs($user)->get(route('batches'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('batches.0.total_price', 60)
+                ->where('batches.0.bottle_prices.0.price', 1.5));
+
+        $this->actingAs($user)->get(route('batches.show', $batch))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('bottles.0.actualPrice', 1.5));
+    }
+
+    public function test_travel_cost_defaults_to_zero_and_can_be_edited(): void
+    {
+        $batch = $this->makeBatch();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get(route('batches.show', $batch))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('batch.travelCost', 0));
+
+        $this->actingAs($user)
+            ->patch(route('batches.travel_cost.update', $batch), ['travel_cost' => 12.5])
+            ->assertRedirect(route('batches.show', $batch))
+            ->assertSessionHas('success');
+
+        $this->assertSame(12.5, $batch->refresh()->travel_cost);
+    }
+
+    public function test_travel_cost_is_validated(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->patch(route('batches.travel_cost.update', $this->makeBatch()), ['travel_cost' => -5])
+            ->assertSessionHasErrors('travel_cost');
+    }
+
     public function test_actual_price_is_null_when_nothing_is_filled(): void
     {
         $batch = $this->makeBatch();

@@ -77,4 +77,35 @@ class ProfileTest extends TestCase
             ->patch('/profile', ['brewfather_api_key' => 'key'])
             ->assertSessionHasErrors('brewfather_user_id');
     }
+
+    public function test_profit_can_be_saved(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.profit.update'), ['profit' => 25.5])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('success');
+
+        $this->assertSame(25.5, $user->refresh()->profit);
+    }
+
+    public function test_profit_is_validated(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->patch(route('profile.profit.update'), ['profit' => -1])
+            ->assertSessionHasErrors('profit');
+    }
+
+    public function test_dashboard_receives_the_profit(): void
+    {
+        $this->actingAs(User::factory()->create(['profit' => 12]))->get('/')
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('profit', 12));
+    }
+
+    public function test_profit_is_added_on_top_of_a_price(): void
+    {
+        $this->assertSame(50.0, User::factory()->make(['profit' => 25])->applyProfit(40));
+        $this->assertSame(40.0, User::factory()->make()->applyProfit(40));
+    }
 }

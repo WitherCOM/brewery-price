@@ -8,6 +8,7 @@ use App\Models\BatchIngredient;
 use App\Models\Bottle;
 use App\Models\Ingredient;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,6 +16,7 @@ class BatchController extends Controller
 {
     public function index(): Response
     {
+        $user = auth()->user();
         $bottles = Bottle::orderBy('name')->get();
 
         return Inertia::render('Batch/Index', [
@@ -24,11 +26,11 @@ class BatchController extends Controller
                 ->map(fn (Batch $batch) => [
                     'id' => $batch->id,
                     'name' => $batch->name,
-                    'total_price' => $batch->price,
+                    'total_price' => $user->applyProfit($batch->price),
                     'bottle_prices' => $bottles->map(fn (Bottle $bottle) => [
                         'name' => $bottle->name.' ('.$bottle->volume.'L)',
                         'price' => $batch->expected_batch_size > 0
-                            ? $batch->price / $batch->expected_batch_size * $bottle->volume
+                            ? $user->applyProfit($batch->price / $batch->expected_batch_size * $bottle->volume)
                             : null,
                     ]),
                     'createdAt' => $batch->created_at->toDateString(),
@@ -54,6 +56,7 @@ class BatchController extends Controller
                 'id' => $batch->id,
                 'name' => $batch->name,
                 'recipeName' => $batch->recipe['name'] ?? null,
+                'travelCost' => $batch->travel_cost,
             ],
             'units' => array_column(Unit::cases(), 'name'),
             'batchIngredients' => $batch->batchIngredients->map(fn (BatchIngredient $batchIngredient) => [
@@ -78,7 +81,7 @@ class BatchController extends Controller
                     'icon' => $bottle->icon->value,
                     'filledQuantity' => $filledQuantities->get($bottle->id),
                     'actualPrice' => $batch->filled_volume > 0
-                        ? $batch->price / $batch->filled_volume * $bottle->volume
+                        ? auth()->user()->applyProfit($batch->price / $batch->filled_volume * $bottle->volume)
                         : null,
                 ]),
             'ingredients' => Ingredient::orderBy('name')
@@ -90,6 +93,17 @@ class BatchController extends Controller
                     'unitPrice' => $ingredient->current_unit_price,
                 ]),
         ]);
+    }
+
+    public function updateTravelCost(Request $request, Batch $batch): RedirectResponse
+    {
+        $data = $request->validate([
+            'travel_cost' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $batch->update($data);
+
+        return redirect()->route('batches.show', $batch)->with('success', 'Travel cost saved.');
     }
 
     public function store(): RedirectResponse

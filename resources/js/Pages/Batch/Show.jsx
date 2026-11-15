@@ -398,6 +398,38 @@ function BottlingSection({ batch, bottles }) {
     );
 }
 
+function TravelCostSection({ batch }) {
+    const { errors } = usePage().props;
+
+    return (
+        <div className="mt-8 rounded-lg bg-white p-6 shadow">
+            <h2 className="mb-4 text-lg font-medium text-gray-900">Travel cost</h2>
+            <Form action={`/batches/${batch.id}/travel-cost`} method="patch" className="flex items-start gap-3">
+                {({ processing }) => (
+                    <>
+                        <div className="w-40">
+                            <input
+                                type="number"
+                                name="travel_cost"
+                                aria-label="Travel cost"
+                                min="0"
+                                step="any"
+                                defaultValue={batch.travelCost}
+                                required
+                                className={inputClass}
+                            />
+                            <FieldError message={errors.travel_cost} />
+                        </div>
+                        <button type="submit" disabled={processing} className={buttonClass}>
+                            Save
+                        </button>
+                    </>
+                )}
+            </Form>
+        </div>
+    );
+}
+
 export default function BatchShow({ batch, batchIngredients, recipeItems, ingredients, units, bottles }) {
     const { flash } = usePage().props;
 
@@ -437,6 +469,8 @@ export default function BatchShow({ batch, batchIngredients, recipeItems, ingred
                     <h2 className="mb-4 text-lg font-medium text-gray-900">Brewfather match</h2>
                     <BrewfatherMatch batch={batch} recipeItems={recipeItems} ingredients={ingredients} units={units} />
                 </div>
+
+                <TravelCostSection batch={batch} />
             </div>
         </AppLayout>
     );

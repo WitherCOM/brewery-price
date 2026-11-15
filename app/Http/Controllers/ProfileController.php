@@ -23,4 +23,15 @@ class ProfileController extends Controller
 
         return redirect()->route('dashboard')->with('success', 'Brewfather credentials saved.');
     }
+
+    public function updateProfit(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'profit' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $request->user()->update(['profit' => $data['profit']]);
+
+        return redirect()->route('dashboard')->with('success', 'Profit saved.');
+    }
 }
