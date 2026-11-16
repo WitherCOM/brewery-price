@@ -10,19 +10,17 @@ class IngredientHistoryTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_using_an_ingredient_stores_the_previous_values(): void
+    public function test_using_an_ingredient_reduces_the_stock_without_history(): void
     {
         $ingredient = Ingredient::factory()->create(['current_quantity' => 10, 'current_unit_price' => 2.5]);
 
         $ingredient->useIngredient(3);
 
-        $history = $ingredient->histories()->sole();
-        $this->assertSame(10.0, $history->quantity);
-        $this->assertSame(2.5, $history->unit_price);
         $this->assertSame(7.0, $ingredient->fresh()->current_quantity);
+        $this->assertSame(0, $ingredient->histories()->count());
     }
 
-    public function test_adding_stock_stores_the_previous_values(): void
+    public function test_adding_stock_stores_the_added_quantity_and_price(): void
     {
         $ingredient = Ingredient::factory()->create(['current_quantity' => 10, 'current_unit_price' => 2]);
 
@@ -30,7 +28,7 @@ class IngredientHistoryTest extends TestCase
 
         $history = $ingredient->histories()->sole();
         $this->assertSame(10.0, $history->quantity);
-        $this->assertSame(2.0, $history->unit_price);
+        $this->assertSame(4.0, $history->unit_price);
     }
 
     public function test_plain_updates_and_creation_do_not_create_history(): void
@@ -41,34 +39,13 @@ class IngredientHistoryTest extends TestCase
         $this->assertSame(0, $ingredient->histories()->count());
     }
 
-    public function test_undo_restores_the_latest_history_and_removes_it(): void
-    {
-        $ingredient = Ingredient::factory()->create(['current_quantity' => 10, 'current_unit_price' => 2]);
-        $ingredient->addStock(10, 4);
-        $ingredient->useIngredient(5);
-
-        $ingredient->undo();
-
-        $ingredient->refresh();
-        $this->assertSame(20.0, $ingredient->current_quantity);
-        $this->assertSame(3.0, $ingredient->current_unit_price);
-        $this->assertSame(1, $ingredient->histories()->count());
-
-        $ingredient->undo();
-
-        $ingredient->refresh();
-        $this->assertSame(10.0, $ingredient->current_quantity);
-        $this->assertSame(2.0, $ingredient->current_unit_price);
-        $this->assertSame(0, $ingredient->histories()->count());
-    }
-
     public function test_history_count_attribute_counts_history_entries(): void
     {
         $ingredient = Ingredient::factory()->create(['current_quantity' => 10]);
         $this->assertSame(0, $ingredient->history_count);
 
-        $ingredient->useIngredient(1);
-        $ingredient->useIngredient(1);
+        $ingredient->addStock(1, 2);
+        $ingredient->addStock(1, 2);
 
         $this->assertSame(2, $ingredient->history_count);
         $this->assertSame(2, Ingredient::withCount('histories')->find($ingredient->id)->history_count);
@@ -108,7 +85,7 @@ class IngredientHistoryTest extends TestCase
     {
         $ingredient = Ingredient::factory()->create(['current_quantity' => 10, 'current_unit_price' => 2]);
 
-        $ingredient->undo();
+        $ingredient->undoStock();
 
         $ingredient->refresh();
         $this->assertSame(10.0, $ingredient->current_quantity);

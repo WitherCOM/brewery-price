@@ -59,7 +59,7 @@ class IngredientListTest extends TestCase
     public function test_ingredient_list_includes_history_count(): void
     {
         $ingredient = Ingredient::factory()->create(['current_quantity' => 10]);
-        $ingredient->useIngredient(1);
+        $ingredient->addStock(1, 2);
 
         $this->actingAs(User::factory()->create())
             ->get(route('ingredients'))
@@ -69,14 +69,16 @@ class IngredientListTest extends TestCase
     public function test_undo_restores_the_previous_values(): void
     {
         $ingredient = Ingredient::factory()->create(['current_quantity' => 10, 'current_unit_price' => 2]);
-        $ingredient->useIngredient(4);
+        $ingredient->addStock(10, 4);
 
         $this->actingAs(User::factory()->create())
             ->post(route('ingredients.undo', $ingredient))
             ->assertRedirect(route('ingredients'))
             ->assertSessionHas('success');
 
-        $this->assertSame(10.0, $ingredient->fresh()->current_quantity);
+        $ingredient->refresh();
+        $this->assertSame(10.0, $ingredient->current_quantity);
+        $this->assertSame(2.0, $ingredient->current_unit_price);
         $this->assertSame(0, $ingredient->histories()->count());
     }
 

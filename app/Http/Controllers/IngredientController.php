@@ -34,7 +34,7 @@ class IngredientController extends Controller
             return redirect()->route('ingredients')->with('error', "Nothing to undo for {$ingredient->name}.");
         }
 
-        $ingredient->undo();
+        $ingredient->undoStock();
 
         return redirect()->route('ingredients')->with('success', "Last change to {$ingredient->name} undone.");
     }

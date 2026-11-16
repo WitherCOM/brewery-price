@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Batch;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -17,17 +16,9 @@ class DashboardTest extends TestCase
         $this->get('/')->assertRedirect(route('login'));
     }
 
-    public function test_authenticated_user_sees_dashboard_with_batches(): void
+    public function test_authenticated_user_sees_dashboard(): void
     {
-        $user = User::factory()->create();
-
-        foreach (range(1, 6) as $number) {
-            Batch::create([
-                'name' => "Batch $number",
-                'recipe' => [],
-                'expected_batch_size' => 20, 'brewfather_ref' => "ref-$number",
-            ]);
-        }
+        $user = User::factory()->create(['profit' => 12]);
 
         $this->actingAs($user)
             ->get('/')
@@ -35,7 +26,7 @@ class DashboardTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Dashboard')
                 ->where('auth.user.id', $user->id)
-                ->where('batchCount', 6)
-                ->has('recentBatches', 5));
+                ->where('profit', 12)
+                ->has('brewfather'));
     }
 }
